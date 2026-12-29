@@ -3,9 +3,9 @@ import json
 import os
 import platform
 import shutil
-import struct
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 from setuptools import setup
@@ -51,8 +51,11 @@ class BuildExtension(build_ext):
         ]
         cmake_build_args = []
         if platform.system() == "Windows":
-            is_64b = struct.calcsize("P") * 8 == 64
-            cmake_config_args += ["-A", "x64" if is_64b else "Win32"]
+            python_platform = sysconfig.get_platform()
+            cmake_platform = {"win32": "Win32", "win-amd64": "x64", "win-arm64": "ARM64"}.get(python_platform)
+            if cmake_platform is None:
+                raise RuntimeError(f"Unsupported Windows Python platform: {python_platform}")
+            cmake_config_args += ["-A", cmake_platform]
             cmake_build_args += ["--config", "Release"]
 
         target_cmake_config_args = cmake_config_args[::]
